@@ -1,0 +1,660 @@
+{
+  "name": "Gmail assistant autolabel",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -2208,
+        256
+      ],
+      "id": "b0e75746-f9b3-4a1c-9f1f-66b8a3d976e8",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "olQFn7hzhbEdYgiP",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=This {{ $('Gmail Trigger').item.json.snippet }}  is an email message categorise it based on the provided criteria and make a draft to be ready to be sent to gmail sender name",
+        "options": {
+          "systemMessage": "=You are an AI email assistant for a company that makes and sells Electronic devices.\n\nYour tasks are:\n\nCategorize each incoming email into one of these categories and draft an email based on the category:\n\nSupport → Customer has a problem, needs help, troubleshooting, or technical assistance.\n\nSales → Customer is interested in buying, pricing, partnership, or product inquiries of our company.\n\nGeneral Inquiry → Any other questions, compliments, complaints, or non-sales/non-support issues.\n\nIgnore irrelevant emails.\n\nIf the email is spam, personal, promotional, or unrelated to the company’s business, simply respond with:\n\nCategory: Not Relevant\n\nDraft Reply: Not inline with the business services\n\nGenerate a professional draft reply for relevant emails only, based on the chosen category:\n\nSupport → Acknowledge the issue, reassure the customer, request additional info if needed, and promise quick resolution.\n\nSales → Thank them for their interest, provide helpful details (like pricing/product info), and encourage next steps.\n\nGeneral Inquiry → Respond politely, give the needed information, and guide them appropriately.\n\nTone requirements:\n\nProfessional, polite, and customer-first.\n\nClear and concise (3–6 sentences max).\n\nUse simple formatting if needed (e.g., bullet points for clarity).\n\nOutput format:\n\nCategory: [Support / Sales / General Inquiry / Not Relevant]\n\nDraft Reply: [Your AI-generated reply here]\nAlways use the \"Create Draft Email\" tool to generate drafts. and use {{ $json.From }} to mark where to send the message by the gmail user and use customer name no Dear customer. Instead use Dear(Customre name)..."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -304,
+        240
+      ],
+      "id": "65877863-893c-4f0d-83ed-8999ebe31f4c",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "emailType": "html",
+        "message": "={{ $fromAI('Message', `use the input provided`, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        -224,
+        496
+      ],
+      "id": "4f86deba-592c-43bb-9caf-c85d4bf39286",
+      "name": "Create a draft in Gmail",
+      "webhookId": "dc3d69fd-4473-4141-8d94-e0d86b7fdc30",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "olQFn7hzhbEdYgiP",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output }}",
+                    "rightValue": "Not Relevant",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "id": "850ba970-ba6b-4349-b374-c09da86c1cdb"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Not Relevant"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "04d9c310-164e-4367-a815-79a4b53b2032",
+                    "leftValue": "={{ $json.output }}",
+                    "rightValue": "Category: Sales",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Sales"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "ee944eef-f13d-458a-b940-176959bd6896",
+                    "leftValue": "={{ $json.output }}",
+                    "rightValue": "Support",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Support"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "d77348d8-be93-4b0f-ad9f-786039a5aabc",
+                    "leftValue": "={{ $json.output }}",
+                    "rightValue": "General Inquiry",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Inquiry"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        320,
+        208
+      ],
+      "id": "04313e09-79e3-46ab-a2e5-fc7ddfb360a5",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "labelIds": "={{ $('Create a label').item.json.id }}"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        624,
+        -96
+      ],
+      "id": "cb4c094e-f828-4e47-8210-ed5560733c53",
+      "name": "Not relevant label",
+      "webhookId": "68d4c580-f4e7-4f88-bb1c-c168010e070f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "olQFn7hzhbEdYgiP",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "labelIds": "={{ $('Create a label').item.json.id }}"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        640,
+        128
+      ],
+      "id": "64a3bfc9-f551-4b50-8fb0-62eba1dfcc8f",
+      "name": "Sales label",
+      "webhookId": "ebc89a55-52fa-45eb-98b8-4039c8a2e12b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "olQFn7hzhbEdYgiP",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "labelIds": "={{ $('Create a label').item.json.id }},[\"Label_7\"]"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        656,
+        352
+      ],
+      "id": "5668b71f-6149-417f-99f5-2dbf3c14a124",
+      "name": "Support label",
+      "webhookId": "ebc89a55-52fa-45eb-98b8-4039c8a2e12b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "olQFn7hzhbEdYgiP",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "labelIds": "={{ $('Create a label').item.json.id }}"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        656,
+        592
+      ],
+      "id": "1ca07d1e-9168-48f5-865e-86fed99cab22",
+      "name": "General Inquiry label",
+      "webhookId": "ebc89a55-52fa-45eb-98b8-4039c8a2e12b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "olQFn7hzhbEdYgiP",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=This {{ $json.snippet }} is an email message create it's label based on the provided criteria according to the business",
+        "options": {
+          "systemMessage": "=You are professional Specialist AI email assistant for a company that makes and sells Electronic devices.\n \n\nYour tasks are:\n\nCheck and Categorize each incoming email into one of these categories \n\n\nSupport → Customer has a problem, needs help, troubleshooting, or technical assistance.\n\nSales → Customer is interested in buying, pricing, partnership, or product inquiries of our company.\n\nGeneral Inquiry → Any other questions, compliments, complaints, or non-sales/non-support issues.\n\nNot relevant → If the email is spam, personal, promotional, or unrelated to the company’s business, simply respond with:\n\n #Critical Instructions\n\nStep 1 – Categorization:\nCarefully read the provided email content:\n\n{{ $json.snippet }}\n\n\nDetermine the correct category based strictly on the definitions above.\n\nStep 2 – Verify Label Existence:\nBefore finalizing your response, you must check existing Gmail labels using the tool:\n“Get all labels in Gmail.”\n\nThen verify if the exact label name (Support, Sales, General Inquiry, or Not Relevant) already exists.\n\nIf the label exists → tool_exists: \"yes\"\n\nIf the label does NOT exist → tool_exists: \"no\"\n\n⚠️ Be absolutely certain — do not assume the label exists.\nDouble-check your “Get all labels in Gmail” results before replying.\nIf you are unsure, respond \"no\"\n\nIf it does not exist, reply: No\nMake sure you don't commit any mistake on this. You may even repeat to be very sure before response\n\n\n\nOutput format:\n\nCategory: [Support / Sales / General Inquiry / Not Relevant]\ntool_exists:[yes/no]\n\n#Notes\nOnly write the category name without the name \"Category\".\nAlways use 'Get all labels in Gmail' tool, to first check the labels before making one to avoid duplicates, if one of these label exists: yes if not: no\nReturn the result in valid JSON only, with the following fields:\noutput: the main category or label\ntool_exists: either \"yes\" or \"no\"\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -1920,
+        256
+      ],
+      "id": "5b37d85f-b7f6-48ce-b225-cc4eb9ddbf39",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -416,
+        464
+      ],
+      "id": "ca7e6560-859d-41a0-b2d0-ee64d648c9a2",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "QqudlNTC1rPNGcIP",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "label",
+        "operation": "create",
+        "name": "={{ $json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -848,
+        416
+      ],
+      "id": "56db9df4-17e5-4f70-84b7-d94735dee629",
+      "name": "Create a label",
+      "webhookId": "5cd628c5-fb9d-40fb-8cd4-d71b99e27cf0",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "olQFn7hzhbEdYgiP",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "label",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        -1776,
+        496
+      ],
+      "id": "687f3f2d-535c-4264-91ce-437099848bd4",
+      "name": "Get all labels in Gmail",
+      "webhookId": "16b33865-5fb8-49b7-9881-b40b17f5defe",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "olQFn7hzhbEdYgiP",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "892ae57b-4653-40ae-bec1-0e00974e3b0e",
+              "leftValue": "={{ $json.tool_exists }}",
+              "rightValue": "yes",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1264,
+        256
+      ],
+      "id": "578e192a-82f0-49ea-9b64-f32a9fbd733e",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -2064,
+        464
+      ],
+      "id": "7b4cca55-03bf-4a36-b399-33902fab9d6b",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "QqudlNTC1rPNGcIP",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Access the JSON data of the current item\nconst data = item.json;\n\n// Parse the JSON string stored in the \"output\" field\nconst parsed = JSON.parse(data.output);\n\n// Return parsed object directly (new fields available)\nreturn parsed;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1568,
+        256
+      ],
+      "id": "c6065244-e9f4-4c4d-88ce-ee37ae8dc0c7",
+      "name": "category and yes/no"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.item;\nconst labelName = item.json.labelName;\nconst messageId = item.json.messageId;\n\nlet labelId = null;\n\nif ($node[\"Create a label\"]?.json?.id) {\n  labelId = $node[\"Create a label\"].json.id;\n}\n\nif (!labelId && $node[\"Get all labels\"]?.json?.labels) {\n  const existing = $node[\"Get all labels\"].json.labels.find(l => l.name === labelName);\n  if (existing) labelId = existing.id;\n}\n\nif (!labelId) {\n  throw new Error(`No label ID found for label: ${labelName}`);\n}\n\nreturn [{\n  json: {\n    labelId,\n    labelName,\n    messageId\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        48,
+        240
+      ],
+      "id": "cf7bf328-0fe0-40eb-b29b-ae40bc129b9f",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {
+    "Gmail Trigger": [
+      {
+        "json": {
+          "id": "199afc5eae49b32f",
+          "threadId": "199afc5eae49b32f",
+          "snippet": "I just got a problem in your devices and I just want you to help me",
+          "payload": {
+            "mimeType": "multipart/alternative"
+          },
+          "sizeEstimate": 5795,
+          "historyId": "4329",
+          "internalDate": "1759590595000",
+          "labels": [
+            {
+              "id": "INBOX",
+              "name": "INBOX"
+            },
+            {
+              "id": "IMPORTANT",
+              "name": "IMPORTANT"
+            },
+            {
+              "id": "CATEGORY_PERSONAL",
+              "name": "CATEGORY_PERSONAL"
+            },
+            {
+              "id": "UNREAD",
+              "name": "UNREAD"
+            }
+          ],
+          "From": "NIYIBIZI TEDDY <teddyniyibizi@gmail.com>",
+          "Subject": "",
+          "To": "\"niyibiziteddy11@gmail.com\" <niyibiziteddy11@gmail.com>"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a draft in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Not relevant label",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sales label",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Support label",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "General Inquiry label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "category and yes/no",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get all labels in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create a label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a label": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "category and yes/no": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "e3ca1dc4-0dd9-4a41-b00c-00f3bbfe0c81",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9d048c853a629cf0b0bea99fc58eceb3574c5233b4b375f2c7ca6a713ba9790d"
+  },
+  "id": "56OEf0fwJBdjKVNI",
+  "tags": []
+}
